@@ -1,0 +1,25 @@
+{
+ "llm_median": 1.2,
+ "llm_sigma": 0.45,
+ "mult": {
+  "plan": 1.0,
+  "work": 1.2,
+  "merge": 0.6,
+  "check": 0.8,
+  "solo": 1.5
+ },
+ "p_err": {
+  "single": 0.08,
+  "chain": 0.15,
+  "branch": 0.12
+ },
+ "p_detect": 0.7,
+ "p_false_reject": 0.03,
+ "max_attempts": 2,
+ "handover": 0.05,
+ "hb": 1.0,
+ "miss": 3,
+ "orch_takeover": 3.0,
+ "slo": 120.0,
+ "subtasks": 3
+}

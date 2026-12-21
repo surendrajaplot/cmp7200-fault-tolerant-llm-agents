@@ -1,0 +1,14 @@
+# Python 3.13 (tested). Also needs redis-server 7.x on the PATH (Redis Streams, consumer groups, Pub/Sub).
+redis==8.1.0
+pandas==3.0.5
+numpy==2.5.3
+openpyxl==3.1.5
+psutil==7.2.2
+simpy==4.1.2
+scipy==1.18.1
+matplotlib==3.11.2
+langgraph==1.2.24
+langgraph-checkpoint-sqlite==3.1.3
+# Optional, only for a run with a real model (realsys/agent.py --provider anthropic|openai; key in an environment variable):
+# anthropic
+# openai

@@ -1,0 +1,248 @@
+[
+  {
+    "id": "A01",
+    "type": "aggregation",
+    "shape": "single",
+    "as_of": "2010-10-01 00:00:00",
+    "question": "What was the total revenue from UK customers in Q3 2010 (July to September)?",
+    "sql": "SELECT ROUND(SUM(revenue),2) FROM sales\n    WHERE country='United Kingdom' AND invoice_date >= '2010-07-01' AND invoice_date < '2010-10-01'",
+    "note": "",
+    "answer": 1855301.88
+  },
+  {
+    "id": "A02",
+    "type": "aggregation",
+    "shape": "single",
+    "as_of": "2010-12-01 00:00:00",
+    "question": "How many distinct customers made at least one purchase in November 2010?",
+    "sql": "SELECT COUNT(DISTINCT customer_id) FROM sales\n    WHERE customer_id IS NOT NULL AND invoice_date >= '2010-11-01' AND invoice_date < '2010-12-01'",
+    "note": "",
+    "answer": 1606
+  },
+  {
+    "id": "A03",
+    "type": "aggregation",
+    "shape": "chain",
+    "as_of": "2011-07-01 00:00:00",
+    "question": "What was the average order value (revenue per invoice) for customers in Germany from January to June 2011?",
+    "sql": "SELECT ROUND(AVG(v),2) FROM (SELECT invoice, SUM(revenue) v FROM sales\n    WHERE country='Germany' AND invoice_date >= '2011-01-01' AND invoice_date < '2011-07-01' GROUP BY invoice)",
+    "note": "Chain: revenue per invoice first, then the average.",
+    "answer": 497.47
+  },
+  {
+    "id": "A04",
+    "type": "aggregation",
+    "shape": "single",
+    "as_of": "2011-04-01 00:00:00",
+    "question": "How many units of product 85123A (white hanging heart T-light holder) were sold from the start of the data to 31 March 2011?",
+    "sql": "SELECT SUM(quantity) FROM sales WHERE stock_code='85123A' AND invoice_date < '2011-04-01'",
+    "note": "",
+    "answer": 69716
+  },
+  {
+    "id": "T01",
+    "type": "trend",
+    "shape": "chain",
+    "as_of": "2010-12-01 00:00:00",
+    "question": "By what percentage did total revenue change from October 2010 to November 2010?",
+    "sql": "SELECT ROUND(100.0*(n-o)/o,2) FROM (\n    SELECT SUM(CASE WHEN invoice_date >= '2010-10-01' AND invoice_date < '2010-11-01' THEN revenue END) o,\n           SUM(CASE WHEN invoice_date >= '2010-11-01' AND invoice_date < '2010-12-01' THEN revenue END) n FROM sales)",
+    "note": "",
+    "answer": 30.63
+  },
+  {
+    "id": "T02",
+    "type": "trend",
+    "shape": "branch",
+    "as_of": "2011-01-01 00:00:00",
+    "question": "Which month of 2010 had the highest total revenue, and what was it?",
+    "sql": "SELECT substr(invoice_date,1,7) m, ROUND(SUM(revenue),2) r FROM sales\n    WHERE invoice_date >= '2010-01-01' AND invoice_date < '2011-01-01' GROUP BY m ORDER BY r DESC LIMIT 1",
+    "note": "Branch: one sub-task per month, merged by a max.",
+    "answer": [
+      [
+        "2010-11",
+        1429553.47
+      ]
+    ]
+  },
+  {
+    "id": "T03",
+    "type": "trend",
+    "shape": "chain",
+    "as_of": "2011-01-01 00:00:00",
+    "question": "By what percentage did December revenue change from December 2009 to December 2010?",
+    "sql": "SELECT ROUND(100.0*(b-a)/a,2) FROM (\n    SELECT SUM(CASE WHEN invoice_date >= '2009-12-01' AND invoice_date < '2010-01-01' THEN revenue END) a,\n           SUM(CASE WHEN invoice_date >= '2010-12-01' AND invoice_date < '2011-01-01' THEN revenue END) b FROM sales)",
+    "note": "",
+    "answer": -2.78
+  },
+  {
+    "id": "T04",
+    "type": "trend",
+    "shape": "branch",
+    "as_of": "2011-04-01 00:00:00",
+    "question": "Excluding the UK, which country had the largest absolute revenue growth from Q1 2010 to Q1 2011?",
+    "sql": "SELECT country, ROUND(SUM(CASE WHEN invoice_date >= '2011-01-01' AND invoice_date < '2011-04-01' THEN revenue ELSE 0 END)\n         - SUM(CASE WHEN invoice_date >= '2010-01-01' AND invoice_date < '2010-04-01' THEN revenue ELSE 0 END),2) g\n    FROM sales WHERE country <> 'United Kingdom' GROUP BY country ORDER BY g DESC LIMIT 1",
+    "note": "Branch: one sub-task per country, merged by a max.",
+    "answer": [
+      [
+        "Australia",
+        39478.07
+      ]
+    ]
+  },
+  {
+    "id": "K01",
+    "type": "top-k",
+    "shape": "branch",
+    "as_of": "2011-01-01 00:00:00",
+    "question": "What were the top 5 products by revenue in 2010?",
+    "sql": "SELECT stock_code, ROUND(SUM(revenue),2) r FROM sales\n    WHERE invoice_date >= '2010-01-01' AND invoice_date < '2011-01-01' GROUP BY stock_code ORDER BY r DESC LIMIT 5",
+    "note": "",
+    "answer": [
+      [
+        "22423",
+        184128.54
+      ],
+      [
+        "85123A",
+        146441.97
+      ],
+      [
+        "85099B",
+        83727.18
+      ],
+      [
+        "84879",
+        66745.29
+      ],
+      [
+        "22086",
+        51923.44
+      ]
+    ]
+  },
+  {
+    "id": "K02",
+    "type": "top-k",
+    "shape": "branch",
+    "as_of": "2011-07-01 00:00:00",
+    "question": "Excluding the UK, what were the top 3 countries by revenue from the start of the data to 30 June 2011?",
+    "sql": "SELECT country, ROUND(SUM(revenue),2) r FROM sales\n    WHERE country <> 'United Kingdom' AND invoice_date < '2011-07-01' GROUP BY country ORDER BY r DESC LIMIT 3",
+    "note": "",
+    "answer": [
+      [
+        "EIRE",
+        460050.17
+      ],
+      [
+        "Netherlands",
+        404855.64
+      ],
+      [
+        "Germany",
+        274727.01
+      ]
+    ]
+  },
+  {
+    "id": "K03",
+    "type": "top-k",
+    "shape": "branch",
+    "as_of": "2011-07-01 00:00:00",
+    "question": "Which 5 customers placed the most orders (invoices) from January to June 2011?",
+    "sql": "SELECT customer_id, COUNT(DISTINCT invoice) n FROM sales\n    WHERE customer_id IS NOT NULL AND invoice_date >= '2011-01-01' AND invoice_date < '2011-07-01'\n    GROUP BY customer_id ORDER BY n DESC, customer_id LIMIT 5",
+    "note": "",
+    "answer": [
+      [
+        12748,
+        66
+      ],
+      [
+        14911,
+        63
+      ],
+      [
+        17841,
+        50
+      ],
+      [
+        13089,
+        49
+      ],
+      [
+        14606,
+        46
+      ]
+    ]
+  },
+  {
+    "id": "K04",
+    "type": "top-k",
+    "shape": "branch",
+    "as_of": "2011-01-01 00:00:00",
+    "question": "What were the top 3 products by units sold in December 2010?",
+    "sql": "SELECT stock_code, SUM(quantity) u FROM sales\n    WHERE invoice_date >= '2010-12-01' AND invoice_date < '2011-01-01' GROUP BY stock_code ORDER BY u DESC LIMIT 3",
+    "note": "",
+    "answer": [
+      [
+        "84077",
+        5195
+      ],
+      [
+        "21212",
+        4106
+      ],
+      [
+        "85123A",
+        3752
+      ]
+    ]
+  },
+  {
+    "id": "N01",
+    "type": "anomaly",
+    "shape": "chain",
+    "as_of": "2011-01-01 00:00:00",
+    "question": "In 2010, on how many trading days was daily revenue more than three standard deviations above the daily mean, and which day was highest?",
+    "sql": "WITH d AS (SELECT substr(invoice_date,1,10) day, SUM(revenue) r FROM sales\n      WHERE invoice_date >= '2010-01-01' AND invoice_date < '2011-01-01' GROUP BY day),\n    s AS (SELECT AVG(r) m, SQRT(AVG(r*r)-AVG(r)*AVG(r)) sd FROM d)\n    SELECT (SELECT COUNT(*) FROM d, s WHERE r > m + 3*sd),\n           (SELECT day FROM d ORDER BY r DESC LIMIT 1)",
+    "note": "Chain: daily totals, then mean and standard deviation, then the threshold.",
+    "answer": [
+      [
+        7,
+        "2010-11-15"
+      ]
+    ]
+  },
+  {
+    "id": "N02",
+    "type": "anomaly",
+    "shape": "chain",
+    "as_of": "2011-01-01 00:00:00",
+    "question": "Among products with at least 1,000 units sold in 2010, which 3 had the highest return rate (units returned / units sold)?",
+    "sql": "WITH s AS (SELECT stock_code, SUM(quantity) sold FROM sales\n       WHERE invoice_date >= '2010-01-01' AND invoice_date < '2011-01-01' GROUP BY stock_code HAVING sold >= 1000),\n     r AS (SELECT stock_code, -SUM(quantity) ret FROM returns\n       WHERE invoice_date >= '2010-01-01' AND invoice_date < '2011-01-01' GROUP BY stock_code)\n    SELECT s.stock_code, ROUND(100.0*COALESCE(ret,0)/sold,2) rate FROM s LEFT JOIN r USING(stock_code)\n    ORDER BY rate DESC LIMIT 3",
+    "note": "Uses the returns (cancellation) table as well as sales.",
+    "answer": [
+      [
+        "84347",
+        83.73
+      ],
+      [
+        "79323W",
+        55.85
+      ],
+      [
+        "37471",
+        49.75
+      ]
+    ]
+  },
+  {
+    "id": "N03",
+    "type": "anomaly",
+    "shape": "chain",
+    "as_of": "2011-04-01 00:00:00",
+    "question": "How many invoices in Q1 2011 had a total value more than three standard deviations above the mean invoice value?",
+    "sql": "WITH i AS (SELECT invoice, SUM(revenue) v FROM sales\n      WHERE invoice_date >= '2011-01-01' AND invoice_date < '2011-04-01' GROUP BY invoice),\n    s AS (SELECT AVG(v) m, SQRT(AVG(v*v)-AVG(v)*AVG(v)) sd FROM i)\n    SELECT COUNT(*) FROM i, s WHERE v > m + 3*sd",
+    "note": "",
+    "answer": 22
+  }
+]

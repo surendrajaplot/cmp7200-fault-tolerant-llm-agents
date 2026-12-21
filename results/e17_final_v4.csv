@@ -1,0 +1,7 @@
+test,setup,N,answered,lost,accuracy,lat_mean,lat_p95,awake_agent_s,awake_mean,agent_mem_mb,detect_time,wasted_calls,emergency_mean,emergency_p95,emergency_max,standard_mean,standard_p95,standard_max,low_mean,low_p95,low_max,max_awake
+call-centre,"v4: async 4x5 + autoscale, FIFO",393,393,0,0.959,2.172,3.882,898.775,8.076,182.996,,0,2.24,3.89,4.19,2.2,3.93,4.36,2.1,3.63,6.31,20
+call-centre,"v4: async 4x5 + autoscale, FIFO + priority",393,393,0,0.941,2.213,4.593,945.765,8.462,182.711,,0,1.76,2.79,3.69,1.89,3.35,4.79,3.05,5.62,8.19,20
+call-centre,v4 full + one host killed at 70 s,393,393,0,0.957,2.591,5.579,1044.722,9.387,140.488,0.745,5,1.52,2.23,2.75,2.15,3.85,5.58,3.85,6.51,9.38,15
+burst 500,"async 2x10, FIFO",500,500,0,0.958,22.643,42.266,893.488,20,100.004,,0,25.68,43.23,44.05,23.13,42.27,44.67,20.41,40.45,44.49,
+burst 500,"async 2x10, FIFO + priority",500,500,0,0.938,23.809,43.526,937.132,20,104.977,,0,2.92,5.39,5.87,19.98,33.91,35.99,40.44,45.21,46.86,
+burst 500,"async 2x10, FIFO + priority, host killed at 4 s",500,500,0,0.954,43.376,83.282,1749.484,20,52.766,0.573,10,3.17,5.62,6.15,35.48,62.73,65.46,76.74,86.04,87.47,
