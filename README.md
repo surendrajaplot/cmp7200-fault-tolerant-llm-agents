@@ -1,4 +1,4 @@
-# Scalable, fault-tolerant LLM multi-agent architecture
+# Designing a Scalable Fault-Tolerant LLM Multi-Agent Architecture
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/surendrajaplot/cmp7200-fault-tolerant-llm-agents/blob/main/CMP7200_Colab.ipynb)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
