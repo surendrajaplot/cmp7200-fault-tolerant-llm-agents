@@ -1,4 +1,4 @@
-"""Queueing theory for capacity planning (supervisor's point 4): expected queue length, waiting time and the
+"""Queueing theory for capacity planning : expected queue length, waiting time and the
 number of agents needed at peak load. Uses the M/G/c model already validated in e1b_model.csv.
 
   rho  = lambda * k * E[S] / c              how busy the agents are (must stay below 1)

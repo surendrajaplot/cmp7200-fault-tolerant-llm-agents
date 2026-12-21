@@ -1,8 +1,8 @@
-"""Part 2 (supervisor meeting 23 Nov): performance, scaling and cost.
+"""E11 to E14: performance, scaling and cost.
 
 E11 queue/broker:   SQLite queue (v1) vs Redis Streams (v2), 8 agents, 10/100/500/1,000 questions at once
 E12 fixed pools:    Redis with 4, 8, 15, 20 agents always on
-E13 autoscaling:    pool of 20, 4 always awake; supervisor's step rule vs queueing (Little's law) rule
+E13 autoscaling:    pool of 20, 4 always awake; step (threshold) rule vs queueing (Little's law) rule
                     a) bursts of 10/100/500/1,000      b) call-centre traffic: 1 -> 4 -> 8 -> 1 questions per second
 E14 complex tasks:  every AI call 3x longer (bigger prompts / more reasoning), 100 questions
 """

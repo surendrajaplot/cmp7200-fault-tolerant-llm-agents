@@ -25,7 +25,7 @@ import argparse, asyncio, json, math, os, random, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT); sys.path.insert(0, HERE)
 import redis.asyncio as aredis
-from common_r import CFG, GROUP, PRI_STREAMS, WEIGHT, BOOST, streams, step_key
+from common_r import CFG, GROUP, PRI_STREAMS, WEIGHT, BOOST, FINISH_LUA, streams, step_key
 from agents import open_db, run_sql, result_to_answer
 
 ap = argparse.ArgumentParser()
@@ -78,9 +78,7 @@ async def do(r, me, tid):
         ans = await asyncio.to_thread(sql_answer, q, resp["wrong"])
         await r.hset(bb, f"answer:{attempt}", json.dumps({"answer": ans, "wrong": resp["wrong"]}, default=str))
     elif "reject" in resp: await r.hset(bb, f"verdict:{attempt}", json.dumps(resp))
-    if await r.hsetnx(f"task:{tid}", "finished_by", me):
-        await r.hset(f"task:{tid}", mapping={"finished_at": now(), "result": json.dumps(resp)}); await r.xadd("done", {"tid": tid})
-    else:
+    if not await r.eval(FINISH_LUA, 2, f"task:{tid}", "done", me, now(), json.dumps(resp), tid):   # atomic finish
         await r.incr("stat:late_dropped")
 
 async def read_priority(r, me):

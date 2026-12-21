@@ -32,9 +32,9 @@ while not r.exists("control:stop"):
     dq = depth(); awake = [n for n in names if r.sismember("agents:awake", n) and r.exists(f"hb:{n}")]   # dead agents do not count
     asleep = [n for n in names if n not in awake and r.exists(f"hb:{n}")]
     if a.policy == "step":
-        # supervisor's rule: load = jobs waiting as a share of a 'full' queue (2 jobs per agent in the pool)
+        # step rule: load = jobs waiting as a share of a 'full' queue (2 jobs per agent in the pool)
         load = dq / (2.0 * a.max)
-        # thresholds as shares of the pool: a pool of 20 gives exactly 4 / 6 / 10 / 14 / 20 (the supervisor's numbers)
+        # thresholds as shares of the pool: a pool of 20 gives exactly 4 / 6 / 10 / 14 / 20
         share = lambda f: max(a.min, round(f * a.max))
         want = (a.min if load < .2 else share(.3) if load < .4 else share(.5) if load < .6 else share(.7) if load < .8 else a.max)
     elif a.policy == "formula":

@@ -1,6 +1,6 @@
-"""E17 - the final v4 architecture working as one system (after the 30 Nov meeting).
+"""E17 - the final v4 architecture working as one system.
 
-Async agent hosts (4 processes x 5 slots = pool of 20) + autoscaler (supervisor's step rule, 4 awake at the start)
+Async agent hosts (4 processes x 5 slots = pool of 20) + autoscaler (step rule, 4 awake at the start)
 + FIFO + priority in the real Redis system + crash recovery, on the same call-centre traffic as E13b
 (1 -> 4 -> 8 -> 1 questions per second, 393 questions, Poisson, seed 11).
 Runs: (a) FIFO, (b) FIFO + priority, (c) FIFO + priority with one host (5 agents) killed in the rush hour (t = 70 s).

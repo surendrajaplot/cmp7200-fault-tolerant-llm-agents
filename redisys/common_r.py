@@ -1,6 +1,6 @@
 """Shared settings and helpers for the Redis version of the system.
 
-Redis plays three roles (following the supervisor's guidance of 16 November):
+Redis plays three roles:
   * MESSAGE BROKER  - Redis Streams with a consumer group. Agents take work with XREADGROUP, which hands
                       each message to exactly one agent (atomic, no polling: agents block until work arrives).
                       Delivered-but-unacknowledged messages stay in the Pending Entries List (PEL), so work
@@ -24,7 +24,7 @@ CFG = dict(llm_median=0.30, llm_sigma=0.45, mult=dict(plan=1.0, work=1.2, merge=
 
 GROUP, ORCH_GROUP = "agents", "orch"
 
-# Priority classes (supervisor, 23 Nov: the A&E example). FIFO + priority = "head start": a waiting step counts as if
+# Priority classes (A&E-style triage). FIFO + priority = "head start": a waiting step counts as if
 # it arrived BOOST * weight seconds earlier, so emergencies jump ahead but nothing waits forever.
 PRIORITY = (("emergency", 0.10, 10), ("standard", 0.60, 5), ("low", 0.30, 2))
 WEIGHT = {c: w for c, _, w in PRIORITY}; BOOST = 1.0
@@ -60,3 +60,16 @@ class StandInLLM:
         time.sleep(d); return d
     def mistake(self, shape): return self.rng.random() < CFG["p_err"][shape]
     def rejects(self, wrong): return self.rng.random() < (CFG["p_detect"] if wrong else CFG["p_false_reject"])
+
+
+# Finishing a step must be atomic: claim it, store the result and tell the orchestrator in ONE step.
+# Done as three separate calls, a process killed between the claim and the 'done' message left a step that
+# looked finished but was never reported, so its question waited forever (found on Colab, 21 Dec 2026).
+FINISH_LUA = """
+if redis.call('HSETNX', KEYS[1], 'finished_by', ARGV[1]) == 1 then
+  redis.call('HSET', KEYS[1], 'finished_at', ARGV[2], 'result', ARGV[3])
+  redis.call('XADD', KEYS[2], '*', 'tid', ARGV[4])
+  return 1
+end
+return 0
+"""

@@ -1,4 +1,4 @@
-"""E8 LangGraph baseline vs our design, and E9 ablation (supervisor feedback on the proposal).
+"""E8 LangGraph baseline vs our design, and E9 ablation.
 
 E8 (100 questions, 4 agents, 3 seeds)
   LangGraph + checkpointing: no crash | process killed at 10 s | killed at 10 s and 25 s (restart after 0.75 s, resume)

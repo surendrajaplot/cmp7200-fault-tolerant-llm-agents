@@ -16,7 +16,7 @@ response instead of calling the model again.
 import argparse, json, os, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT); sys.path.insert(0, HERE)
-from common_r import CFG, GROUP, connect, now, event, streams, step_key, StandInLLM
+from common_r import CFG, GROUP, connect, now, event, streams, step_key, StandInLLM, FINISH_LUA
 from agents import open_db, run_sql, result_to_answer
 
 ap = argparse.ArgumentParser()
@@ -79,10 +79,7 @@ def do(fields):
         r.hset(bb, f"answer:{attempt}", json.dumps({"answer": ans, "wrong": resp["wrong"]}, default=str))
     elif "reject" in resp: r.hset(bb, f"verdict:{attempt}", json.dumps(resp))
     # first finisher wins; a late duplicate result is dropped
-    if r.hsetnx(f"task:{tid}", "finished_by", a.name):
-        r.hset(f"task:{tid}", mapping={"finished_at": now(), "result": json.dumps(resp)})
-        r.xadd("done", {"tid": tid})
-    else:
+    if not r.eval(FINISH_LUA, 2, f"task:{tid}", "done", a.name, now(), json.dumps(resp), tid):   # atomic finish
         r.incr("stat:late_dropped"); event(r, "late_result_dropped", a.name, {"tid": tid})
 
 # 1. recover my own unfinished messages (after a restart with the same name)

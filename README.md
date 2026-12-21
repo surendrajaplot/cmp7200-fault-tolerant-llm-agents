@@ -1,112 +1,93 @@
-# A scalable, fault-tolerant LLM multi-agent architecture
-
-Code for my MSc Big Data Analytics dissertation (CMP7200, Birmingham City University, 2026/27).
-Surendra Kumar (25195188). Supervisor: Professor Gerald Feldman.
+# Scalable, fault-tolerant LLM multi-agent architecture
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/surendrajaplot/cmp7200-fault-tolerant-llm-agents/blob/main/CMP7200_Colab.ipynb)
+![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
+![Redis 7](https://img.shields.io/badge/redis-7-red)
 
-The system answers business questions about the UCI Online Retail II dataset with a team of LLM agents, and keeps working
-when agents, hosts or the orchestrator crash. Work is handed out through Redis Streams; heartbeats and a leased standby
-orchestrator handle crashes; idempotent steps and saved model responses stop paid calls being repeated; an autoscaler wakes
-and sleeps agents by queue length; urgent questions get a fixed head start; and asynchronous hosts run many agents in one
-process. All experiments use a timed stand-in model, so no API key is needed.
+An architecture for teams of LLM agents that keeps answering correctly when traffic spikes and when agents, hosts or
+the orchestrator crash. Built and evaluated for an MSc Big Data Analytics dissertation at Birmingham City University
+(Surendra Kumar, 2026/27).
 
 ![Layered architecture](docs/architecture_layered.png)
 
-## Run it in Google Colab (easiest)
-Click the badge above and choose Runtime > Run all. The notebook clones this repository, installs Redis, downloads the
-dataset from the UCI repository, builds the database, runs the smoke test (6/6 should pass) and the final demo.
+## How it works
 
-## Run it on your own machine
-1. `pip install -r requirements.txt` and install `redis-server` (7.x).
-2. `python build_db.py online_retail_II.xlsx` -> retail.db (UCI Online Retail II; the questions file is included).
-3. `python smoke_test.py` -> checks every version of the system in about 3 minutes (6/6 should PASS).
-4. `python redisys/demo_final.py` -> live demo of the FINAL system (about 20 s): 4 async hosts x 5 agents, only 4 awake;
-   a burst of 100 questions wakes all 20 (autoscaler), emergencies jump the queue (FIFO + priority), one host is
-   killed, nothing is lost, agents go back to sleep.
-5. `python redisys/demo.py` -> the earlier crash-recovery demo: 4 agents, 20 questions, one agent killed.
+| Layer | Mechanism |
+|---|---|
+| Work distribution | Questions are split into small steps (plan, work, merge, check) on Redis Streams. A consumer group hands each step to exactly one agent and keeps it on a pending list until acknowledged. |
+| Fault tolerance | Agents send heartbeats every 0.25 s; a monitor re-queues a dead agent's steps. One orchestrator leads through a lease, with a standby that takes over. Steps have idempotent keys, model responses are saved before a step is acknowledged, and finishing a step is a single atomic Redis script. |
+| Elastic scaling | An autoscaler wakes and sleeps agents over Pub/Sub, driven by queue length (threshold rule or a Little's-law rule). |
+| Priority | Emergency, standard and low classes. Urgent questions get a fixed head start in time, so routine work is delayed by a bounded amount and never starves. |
+| Agent hosts | Asynchronous hosts (asyncio) run many agent slots in one process, each with its own heartbeat and pending list. |
+| Guardrails | Read-only SQL, data restricted to before each question's as-of date, and a checker step on every answer. |
 
-## Final architecture (v4) in one place
-Redis Streams task queue + blackboard + coordination · async agent hosts (many agent slots per process, asyncio) ·
-autoscaler with sleep/wake over Redis Pub/Sub (supervisor's step rule or Little's-law rule) · FIFO + priority
-(emergency / standard / low, head start 10 / 5 / 2 s) · heartbeats, monitor, standby orchestrator, idempotent steps,
-saved LLM responses, first-finisher-wins. Diagram: docs/architecture_layered.pdf.
-- `experiments_final.py` -> results/e17_final_v4.csv: the whole v4 system on call-centre traffic (with and without
-  priority, and with a host killed in the rush hour) and a burst of 500 (FIFO vs FIFO + priority, and with a host killed).
-- Options on `redisys/run_redis_next.run(...)`: `procs=, slots=` (async hosts), `autoscale=dict(...)`, `priority=True`, `crash=(i, t)`.
-- The stand-in model is used in all experiments (realistic delay and mistake rates). A real Claude / OpenAI client is
-  built in `realsys/agent.py` and `agents.py` (API key from an environment variable, tokens counted per call) and
-  wiring-tested; it has not been run with a paid key.
+## Main results
 
-## Data and question set
+All runs use a timed stand-in model (log-normal latency, realistic mistake rates), so they are repeatable and need no
+API key. Figures are means over three seeds unless stated.
 
-1. `python build_db.py online_retail_II.xlsx`   -> retail.db (sales 1,003,214 rows; returns 18,285)
-2. `python tasks.py retail.db`                  -> tasks_v1.json (first 15 hand-written questions)
-3. `python gen_questions.py retail.db`          -> questions_v2.json (195 questions, 12 templates, exact SQL answers)
-4. `python verify_pandas.py`                    -> independent pandas check, one question per template (12/12 match)
-5. measure SQL times (see sql_times.json), then `python experiments.py` -> results/*.csv
-6. `python figures.py`                          -> figs/*.png
+| Question | Result |
+|---|---|
+| Does the broker matter for speed? | No. SQLite queue vs Redis Streams at 10 to 1,000 questions: no significant difference (Welch t-test, p ≥ 0.085). Model calls dominate. |
+| Do more agents help? | 1,000 questions: 8 agents 111 s mean wait, 20 agents 45 s (269 vs 654 answers per minute). |
+| Async hosts vs one process per agent | 4 hosts × 50 slots answered 1,000 questions with a 8.6 s mean wait vs 45.1 s for 20 processes; the same 20 agents used 103 MB instead of 805 MB. |
+| Autoscaling on call-centre traffic | 2.3 s mean wait vs 1.6 s for 20 always-on agents, with 58% less compute. |
+| Priority in a burst of 500 | Emergency mean wait 3.6 s instead of 22.9 s; the slowest low-priority question waited 46.4 s instead of 45.6 s. |
+| Failures | No question lost when killing agents, a whole host or the leading orchestrator. Failures detected in 0.5 to 0.8 s; standby takes over in 0.6 to 0.9 s; one wasted model call per crash vs 4 to 8 for a LangGraph checkpoint baseline. |
 
-sim.py: SimPy model of three systems (single agent, team with fixed split, team with shared queue +
-heartbeat monitor + takeover + standby orchestrator). Questions, answers and SQL times are real; LLM
-call time and mistake rate are assumptions in PARAMS until the real-LLM run measures them.
-agents.py: the real LangGraph planner/worker/checker team (needs an API key).
+Accuracy stayed close to 95% throughout. Full tables are in `results/summary_3seeds.csv`.
 
-## Real multi-process system (realsys/)
-- `realsys/agent.py`: one agent = one OS process; heartbeats; claims steps atomically from queue.db; runs real SQL.
-  `--provider standin` (default, timed stand-in model), `wiring-test` (fixed replies), `anthropic` / `openai` (real model, needs API key).
-- `realsys/orchestrator.py`: leader lease + standby takeover; turns finished steps into next steps; heartbeat monitor re-queues a dead agent's step.
-- `realsys/run_real.py`: starts everything, sends a burst, kills agents/orchestrator with SIGKILL, computes metrics.
-  e.g. `python realsys/run_real.py --system balanced --W 4 --N 100 --crash 1:3`
-- `realsys/experiments_real.py` -> results/real_e1_load.csv, results/real_e2_failures.csv
-- `validate_sim.py` -> results/sim_vs_real.csv (simulation vs real system); `figures_real.py` -> figs/r*.png
-- Real model run (when a key is available):
-  `ANTHROPIC_API_KEY=... python realsys/run_real.py --system balanced --W 4 --N 40 --provider anthropic --model claude-haiku-5-5`
+## Quick start
 
-## Redis version (redisys/) - supervisor guidance of 16 Nov
-- `redisys/agent_r.py` / `agent_r_next.py` (adds sleep/wake over pub/sub): Redis Streams consumer-group agents, blackboard hash per question,
-  duplicate-call safeguard (`--dedupe`), crash-after-call injection.
-- `redisys/orch_r.py`: leader lease, idempotent step creation (step IDs as idempotency keys), heartbeat monitor re-queues pending steps.
-- `redisys/scaler_r.py`: KEDA-style queue-depth autoscaler.
-- `redisys/run_redis.py` / `run_redis_next.py` (arrival schedules, autoscaling): start redis-server + processes, inject failures, metrics.
-- `redisys/experiments_redis.py` -> results/redis_e4_broker.csv, redis_e5_duplicates.csv; `experiments_scale.py` -> redis_e6_autoscale.csv
-- `theory.py` -> results/capacity_plan.csv (agents needed at peak, M/G/c); `figures_redis.py` -> figs/x*.png
+**Google Colab:** click the badge above and choose *Runtime → Run all*. The notebook installs Redis, downloads the
+dataset, builds the database, runs the test suite and the final demonstration (about 10 minutes).
 
-## Specialists + blackboard (bbsys/)
-- `bbsys/specialist.py`: planner / worker / checker specialists; one Redis stream mailbox per role (actor model); shared board bb:<qid>;
-  jobs passed directly between roles (no controller in the work path); idempotent job IDs, write-ahead LLM responses, first finisher wins;
-  sleeps until woken over pub/sub.
-- `bbsys/supervisor.py`: leader + standby; heartbeat monitor (re-queues a dead specialist's jobs); per-role queue-depth autoscaling.
-- `bbsys/run_bb.py`, `bbsys/experiments_bb.py` -> results/bb_e7_specialists.csv, bb_e7_sized.csv, bb_e7_scale_log.json; `figures_bb.py` -> figs/b*.png
+**Locally** (Python 3.13 and `redis-server` 7.x on the PATH):
 
-## LangGraph baseline and ablation (proposal feedback)
-- `lgbase/lg_worker.py`: LangGraph 1.2 StateGraph (plan/work/branch parts via Send/merge/check/retry), SqliteSaver checkpointer,
-  RetryPolicy on every node, W concurrent LLM calls; resumes unfinished questions from checkpoints after a restart.
-- `lgbase/run_lg.py`: runs it, SIGKILLs the process at given times, restarts after 0.75 s, metrics (incl. wasted calls).
-- `experiments_ablation.py` -> results/e8_e9_langgraph_ablation.csv (E8 LangGraph vs ours; E9 one mechanism off at a time)
-- `figures_ablation.py` -> figs/a*.png. Orchestrator switches: `--monitor 0`, `--checker 0`; runner: `standby=0`, `respawn_killed`.
+```bash
+pip install -r requirements.txt
+# download online_retail_II.xlsx from https://archive.ics.uci.edu/dataset/502/online+retail+ii
+python build_db.py online_retail_II.xlsx     # builds retail.db (about 1 minute)
+python smoke_test.py                         # checks every version of the system, 6/6 should pass
+python redisys/demo_final.py                 # 20-second demo: burst, autoscaling, priority, host crash
+```
 
-## Live demo (for the supervisor)
-`python3 redisys/demo.py` : 4 agents, 20 questions, agent a2 killed after 4 s; prints each step, the detection,
+## Repository layout
 
-## Part 2 (supervisor meeting 23 Nov): performance, scaling, cost, priority
-- `experiments_part2.py` -> results/part2.csv, part2_logs.jsonl: E11 SQLite vs Redis; E12 fixed 4/8/15/20 agents;
-  E13 autoscaling pool 20 (4 awake) with `--policy step` (supervisor's load thresholds) or `formula` (Little's law),
-  bursts and call-centre traffic; E14 complex tasks (LLM_SCALE=3).
-- `priority_sim.py` -> results/e15_priority.csv: FIFO / LIFO / strict priority / FIFO + priority (SimPy).
-- `figures_part2.py` -> figs/p*.png. Runner option `qfile=questions_big.json` for up to 1,000 distinct questions.
-- `redisys/agent_async.py`: async agent host, many agent slots per process (asyncio); each slot has its own consumer
-  name, heartbeat and pending list. Runner: `run(..., procs=4, slots=50)`. `experiments_async.py` -> results/e16_async.csv
+| Path | Contents |
+|---|---|
+| `build_db.py`, `gen_questions.py`, `verify_pandas.py` | Database build, the 195-question set with exact SQL answers, and an independent pandas check |
+| `realsys/` | v1: SQLite task queue, agent processes, heartbeats, monitor and standby orchestrator |
+| `redisys/` | v2 to v4: Redis Streams agents, orchestrator, autoscaler, async hosts, priority, demos |
+| `bbsys/` | Variant with specialist agents sharing a blackboard |
+| `lgbase/` | LangGraph baseline with checkpointing and retries |
+| `sim.py`, `priority_sim.py`, `theory.py` | SimPy simulator, queue-discipline study and capacity planning |
+| `experiments*.py`, `aggregate_seeds.py` | Experiment runners and seed aggregation |
+| `results/`, `figs/` | Raw results (CSV/JSON) and all figures |
+| `CMP7200_Colab.ipynb` | End-to-end notebook for Google Colab |
 
-## Final integration (after the 30 Nov meeting)
-- `redisys/agent_async.py`: per-slot sleep/wake (Pub/Sub channel `ctl:<slot>`, `--awake K`), so the autoscaler now
-  drives async hosts; `--priority 1`: FIFO + priority read across `pri:<class>:next|new` streams (effective time =
-  question arrival - 1 s x weight; follow-up steps before first steps). Crash safety unchanged (consumer groups).
-- `redisys/orch_r.py --priority 1`: puts each step on its question's class stream; the monitor re-queues there.
-- `redisys/scaler_r.py`: queue length counts the priority streams; step-rule thresholds are shares of the pool
-  (a pool of 20 gives exactly 4 / 6 / 10 / 14 / 20, so earlier results are unchanged).
-- All new behaviour is off by default: every earlier experiment reproduces as before.
-- Fix (11 Dec): an agent detected as dead is also removed from agents:awake, and the autoscaler counts only agents with
-  a live heartbeat, so after a crash the pool scales back down correctly (found by the final demo; E17 re-run after it).
-- Fix (11 Dec): the runner now kills the CURRENT leader orchestrator (under heavy CPU load the standby can briefly hold the
-  lease) and take-over time is measured from the first take-over after the kill.
+## Reproducing the experiments
+
+| Experiments | Script | Output |
+|---|---|---|
+| E1, E2 load and failures (v1) | `realsys/experiments_real.py` | `results/real_e1_load.csv`, `results/real_e2_failures.csv` |
+| E4 to E6 broker, duplicate calls, autoscaling | `redisys/experiments_redis.py`, `redisys/experiments_scale.py` | `results/redis_e4_*.csv` to `redis_e6_*.csv` |
+| E7 specialists and blackboard | `bbsys/experiments_bb.py` | `results/bb_e7_*.csv` |
+| E8, E9 LangGraph baseline and ablation | `experiments_ablation.py` | `results/e8_e9_langgraph_ablation.csv` |
+| E10 overload | `experiments_overload.py` | `results/e10_overload.csv` |
+| E11 to E14 broker, pool size, autoscaling, complex tasks | `experiments_part2.py` | `results/part2.csv` |
+| E15 queue disciplines (simulation) | `priority_sim.py` | `results/e15_priority.csv` |
+| E16 async hosts | `experiments_async.py` | `results/e16_async.csv` |
+| E17 final system | `experiments_final.py` | `results/e17_final_v4.csv` |
+| Repeats over three seeds | `experiments_repeats.py`, `aggregate_seeds.py` | `results/summary_3seeds.csv` |
+
+## Model
+
+Experiments use a timed stand-in for the LLM so that thousands of calls are free and repeatable. A real client for
+Anthropic and OpenAI models is included (`realsys/agent.py --provider anthropic|openai`); it reads the API key from an
+environment variable and counts tokens.
+
+## Data
+
+UCI Online Retail II (Chen, D., 2019), 1,067,371 transactions from a UK online retailer, 2009 to 2011, licensed
+CC BY 4.0: https://doi.org/10.24432/C5CG6D. The dataset is not stored in this repository.

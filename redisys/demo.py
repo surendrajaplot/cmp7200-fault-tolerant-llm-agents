@@ -1,4 +1,4 @@
-"""Live demo for the supervisor: 4 agents, 20 questions, one agent killed after 4 seconds.
+"""Crash-recovery demo: 4 agents, 20 questions, one agent killed after 4 seconds.
 
   python demo.py            (needs redis-server installed, retail.db built, and: pip install redis)
 

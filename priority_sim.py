@@ -1,4 +1,4 @@
-"""E15 queue disciplines (supervisor, 23 Nov: FIFO, LIFO, priority, FIFO + priority; the A&E example).
+"""E15 queue disciplines (FIFO, LIFO, strict priority, FIFO + priority; an A&E-style example).
 
 Simulation (SimPy) of 8 agents taking steps from one queue, with the stand-in model's step times (as in the
 real system; the simulator matched the real system within about 8%). Each question has a class:

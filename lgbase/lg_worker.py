@@ -1,4 +1,4 @@
-"""LangGraph baseline (supervisor feedback: 'a stronger comparator, such as LangGraph with checkpointing').
+"""LangGraph baseline (a framework comparator: LangGraph with checkpointing and retries).
 
 One OS process runs the whole team as a LangGraph StateGraph per question:
     plan -> work (single: 1 step; chain: 3 steps in a row; branch: 3 parallel parts via Send, then merge) -> check

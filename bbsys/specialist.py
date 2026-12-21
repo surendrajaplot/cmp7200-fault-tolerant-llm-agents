@@ -81,9 +81,10 @@ def act(key):
     r.hsetnx(f"job:{key}", "first_start", now()); r.hset(f"job:{key}", mapping={"started_at": now(), "owner": a.name})
     final = resp_is_final(q, kind, part)
     resp = call_llm(key, kind, q, attempt, final)
-    if not r.set(f"finished:{key}", a.name, nx=True):          # someone already finished this job: drop my result
+    if r.exists(f"finished:{key}"):                            # someone already finished this job: drop my result
         r.incr("stat:late_dropped"); return
-    t = now(); r.hset(f"job:{key}", mapping={"finished_at": t, "finished_by": a.name})
+    t = now()   # follow-up jobs are posted BEFORE this job is marked finished (posting is idempotent), so a crash
+                # in between only means the job is run again, never that its follow-ups are lost
     if kind == "plan":
         r.hset(bb, "plan", resp["text"])
         for p in range(N_SUB if q["shape"] == "branch" else 1): post("worker", qid, "work", p, 1, t)
@@ -107,6 +108,8 @@ def act(key):
             if r.hsetnx(f"q:{qid}", "finish", t):
                 r.hset(f"q:{qid}", mapping={"correct": int(correct(got["answer"], q["answer"])), "state": "done", "attempts": attempt})
                 r.incr("q_done")
+    if r.set(f"finished:{key}", a.name, nx=True):              # mark the job finished last
+        r.hset(f"job:{key}", mapping={"finished_at": t, "finished_by": a.name})
 
 # ---------------------------------------------------------------- main loop with sleep / wake
 ps = r.pubsub(ignore_subscribe_messages=True); ps.subscribe(f"ctl:{a.name}")
