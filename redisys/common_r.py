@@ -21,13 +21,16 @@ import redis
 CFG = dict(llm_median=0.30, llm_sigma=0.45, mult=dict(plan=1.0, work=1.2, merge=0.6, check=0.8, solo=1.5),
            p_err=dict(single=0.08, chain=0.15, branch=0.12), p_detect=0.70, p_false_reject=0.03, max_attempts=2,
            hb=0.25, miss=3, lease=0.75, subtasks=3)
+# Sensitivity runs (experiments_feedback.py): scale the planted mistake rate and set the checker's catch rate
+_es = float(os.environ.get("P_ERR_SCALE", "1")); CFG["p_err"] = {k: v * _es for k, v in CFG["p_err"].items()}
+CFG["p_detect"] = float(os.environ.get("P_DETECT", CFG["p_detect"]))
 
 GROUP, ORCH_GROUP = "agents", "orch"
 
 # Priority classes (A&E-style triage). FIFO + priority = "head start": a waiting step counts as if
 # it arrived BOOST * weight seconds earlier, so emergencies jump ahead but nothing waits forever.
 PRIORITY = (("emergency", 0.10, 10), ("standard", 0.60, 5), ("low", 0.30, 2))
-WEIGHT = {c: w for c, _, w in PRIORITY}; BOOST = 1.0
+WEIGHT = {c: w for c, _, w in PRIORITY}; BOOST = float(os.environ.get("PRIO_BOOST", "1.0"))   # beta, seconds per weight unit
 def pri_stream(cls, follow_up=False):
     """One pair of streams per class, like tasks:next / tasks:new: follow-up steps of started questions are kept
     apart from first steps, so a question that has started is finished before new ones begin."""

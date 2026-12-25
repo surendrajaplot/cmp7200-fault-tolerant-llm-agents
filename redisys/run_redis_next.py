@@ -36,7 +36,7 @@ def start_redis(workdir):
 def run(system, W, N, seed, crash=None, freeze=None, kill_orch=None, slow=None, crash_after_call=0.0, dedupe=1,
         respawn=False, workdir="/tmp/redisruns", timeout=900, arrivals=None, autoscale=None,
         monitor=1, checker=1, standby=1, respawn_killed=False, restart_delay=0.75, stall=15.0, qfile=None,
-        procs=None, slots=None, priority=False):
+        procs=None, slots=None, priority=False, static_standby=False):
     """procs/slots: run async hosts instead (procs processes x slots agents each); W is then procs*slots."""
     """arrivals: list of arrival offsets (seconds) per question; None = all at once.
     autoscale: dict(min=, max=, target=, cooldown=) -> agents start asleep and a scaler wakes them."""
@@ -74,7 +74,7 @@ def run(system, W, N, seed, crash=None, freeze=None, kill_orch=None, slow=None, 
     else:
         agents = {i: spawn_agent(i) for i in range(W)}
     orchs = {}
-    for o in (["o1", "o2"] if system == "balanced" and standby else ["o1"]):
+    for o in (["o1", "o2"] if (system == "balanced" or static_standby) and standby else ["o1"]):
         orchs[o] = subprocess.Popen([py, os.path.join(HERE, "orch_r.py"), "--name", o, "--port", str(port), "--mode", system,
                                      "--questions", qpath, "--monitor", str(monitor), "--checker", str(checker),
                                      "--priority", "1" if priority else "0"], stdout=subprocess.DEVNULL, stderr=open(os.path.join(workdir, f"{o}.err"), "a"))

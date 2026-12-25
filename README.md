@@ -28,14 +28,14 @@ API key. Figures are means over three seeds unless stated.
 
 | Question | Result |
 |---|---|
-| Does the broker matter for speed? | No. SQLite queue vs Redis Streams at 10 to 1,000 questions: no significant difference (Welch t-test, p ≥ 0.085). Model calls dominate. |
+| Does the broker matter for speed? | Barely. With ten seeds, SQLite queue and Redis Streams were within a few per cent: at 500 questions Redis was 1.3 s (2.3%) slower but equivalent within ±5% (TOST p = 0.004); at 100, equivalent within ±10%. Model calls dominate. |
 | Do more agents help? | 1,000 questions: 8 agents 111 s mean wait, 20 agents 45 s (269 vs 654 answers per minute). |
-| Async hosts vs one process per agent | 4 hosts × 50 slots answered 1,000 questions with a 8.6 s mean wait vs 45.1 s for 20 processes; the same 20 agents used 103 MB instead of 805 MB. |
+| Async hosts vs one process per agent | Same speed for 20 agents with 103 MB instead of 805 MB. The memory saving lets one machine hold 200 agents (8.6 s mean wait for 1,000 questions vs 45.1 s for 20 processes; 3.2× faster on re-runs). Separate processes scale too until the two cores are >80% busy at about 60 agents, but 100 of them need 4.0 GB vs 277 MB. |
 | Autoscaling on call-centre traffic | 2.3 s mean wait vs 1.6 s for 20 always-on agents, with 58% less compute. |
-| Priority in a burst of 500 | Emergency mean wait 3.6 s instead of 22.9 s; the slowest low-priority question waited 46.4 s instead of 45.6 s. |
-| Failures | No question lost when killing agents, a whole host or the leading orchestrator. Failures detected in 0.5 to 0.8 s; standby takes over in 0.6 to 0.9 s; one wasted model call per crash vs 4 to 8 for a LangGraph checkpoint baseline. |
+| Priority in a burst of 500 | Emergency mean wait 3.6 s instead of 22.9 s; the slowest low-priority question waited 46.4 s instead of 45.6 s. Under sustained overload the head start β must match the waits (β = 1 s: emergencies 3.1 s, or 14.9 s with a host lost; β = 5 s: 1.8 s). |
+| Failures | No question lost when killing agents, a whole host or the leading orchestrator. Failures detected in 0.5 to 0.8 s; standby takes over in 0.6 to 0.9 s; a crash wastes the calls in flight in the process that dies: 1 for a single-agent process (LangGraph: 4 to 8), 4 for a 4-slot host. Redis itself was not failed. |
 
-Accuracy stayed close to 95% throughout. Full tables are in `results/summary_3seeds.csv`.
+Accuracy stayed close to 95% with the planted error and checker rates used; `results/fb_check.csv` varies both. Full tables are in `results/summary_3seeds.csv`.
 
 ## Quick start
 
@@ -79,6 +79,9 @@ python redisys/demo_final.py                 # 20-second demo: burst, autoscalin
 | E15 queue disciplines (simulation) | `priority_sim.py` | `results/e15_priority.csv` |
 | E16 async hosts | `experiments_async.py` | `results/e16_async.csv` |
 | E17 final system | `experiments_final.py` | `results/e17_final_v4.csv` |
+| Extra runs: E8 on v4 hosts, E9 fixed split with standby, checker sensitivity, overload with different β, E16 with more processes and CPU use, E11 with ten seeds | `experiments_feedback.py` | `results/fb_*.csv` |
+
+Experiment numbers follow the original plan; E3 was dropped before any run, so the sequence skips it.
 | Repeats over three seeds | `experiments_repeats.py`, `aggregate_seeds.py` | `results/summary_3seeds.csv` |
 
 ## Model

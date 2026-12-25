@@ -1,0 +1,7 @@
+setup,seed,N,answered,lost,accuracy,lat_mean,lat_p95,makespan,throughput,llm_calls,calls_started,wasted_calls,duplicate_calls,agent_mem_mb,agent_cpu_s,awake_agent_s,detect_time,takeover_time,restarts,emergency_mean,emergency_p95,emergency_max,standard_mean,standard_p95,standard_max,low_mean,low_p95,low_max
+Fixed split + standby orchestrator,1,100,79,21,0.78,25.4099,47.5968,54.2025,87.4499,417,418,1,0,116.6992,2.46,216.8099,,0.7712,6,31.43,47.45,47.45,22.5,45.28,54.2,29.47,47.73,51.42
+"Fixed split, agent killed only",1,100,81,19,0.8,21.9042,43.1982,45.2184,107.4785,405,406,1,0,116.6602,3.37,180.8734,,,0,27.2,43.2,43.2,19.36,42.86,45.22,25.18,43.65,44.93
+Fixed split + standby orchestrator,2,100,79,21,0.74,25.0226,48.4346,55.4218,85.526,428,429,1,0,117.2578,1.91,221.6871,,0.7958,8,23.38,46.3,46.3,27.23,51.68,55.42,20.81,46.61,46.61
+"Fixed split, agent killed only",2,100,78,22,0.74,24.3415,46.6345,50.5409,92.5982,433,434,1,0,118.0156,3.83,202.1638,,,0,23.44,45.65,45.65,26.22,46.68,50.54,20.41,44.09,44.09
+Fixed split + standby orchestrator,3,100,81,19,0.77,25.0216,50.7439,57.8587,83.9978,422,423,1,0,112.4414,0.65,231.4347,,0.5542,10,21.29,39.67,39.67,26.09,52.36,57.86,24.69,46.12,50.97
+"Fixed split, agent killed only",3,100,81,19,0.79,23.7232,45.9166,50.0813,97.0423,426,427,1,0,118.9453,3.66,200.325,,,0,20.29,34.07,34.07,24.09,46.93,50.08,24.59,44.21,46.61
