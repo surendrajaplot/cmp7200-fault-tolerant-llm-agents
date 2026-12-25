@@ -12,3 +12,6 @@ __pycache__/
 .venv/
 .ipynb_checkpoints/
 .DS_Store
+
+# the dataset copy kept in the repo (CC BY 4.0, Chen 2019)
+!data/online_retail_II.xlsx

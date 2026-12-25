@@ -39,15 +39,14 @@ Accuracy stayed close to 95% with the planted error and checker rates used; `res
 
 ## Quick start
 
-**Google Colab:** click the badge above and choose *Runtime → Run all*. The notebook installs Redis, downloads the
-dataset, builds the database, runs the test suite and the final demonstration (about 10 minutes).
+**Google Colab:** click the badge above and choose *Runtime → Run all*. The notebook installs Redis, builds the
+database from the included dataset, runs the test suite and the final demonstration (about 10 minutes).
 
 **Locally** (Python 3.13 and `redis-server` 7.x on the PATH):
 
 ```bash
 pip install -r requirements.txt
-# download online_retail_II.xlsx from https://archive.ics.uci.edu/dataset/502/online+retail+ii
-python build_db.py online_retail_II.xlsx     # builds retail.db (about 1 minute)
+python build_db.py data/online_retail_II.xlsx   # builds retail.db from the included dataset (about 1 minute)
 python smoke_test.py                         # checks every version of the system, 6/6 should pass
 python redisys/demo_final.py                 # 20-second demo: burst, autoscaling, priority, host crash
 ```
@@ -93,4 +92,5 @@ environment variable and counts tokens.
 ## Data
 
 UCI Online Retail II (Chen, D., 2019), 1,067,371 transactions from a UK online retailer, 2009 to 2011, licensed
-CC BY 4.0: https://doi.org/10.24432/C5CG6D. The dataset is not stored in this repository.
+CC BY 4.0: https://doi.org/10.24432/C5CG6D. An unmodified copy is included as `data/online_retail_II.xlsx` under that licence,
+with attribution to the UCI Machine Learning Repository.
