@@ -25,6 +25,10 @@ sales(invoice TEXT, stock_code TEXT, description TEXT, quantity INT, invoice_dat
 returns(invoice TEXT, stock_code TEXT, description TEXT, quantity INT (negative), invoice_date TEXT,
         price REAL, customer_id INT, country TEXT, revenue REAL)  -- cancelled/returned items
 Countries are written like 'United Kingdom', 'Germany', 'EIRE'. Dates compare as text."""
+DATE_HINT = ("Dates include a time of day. For a whole month use invoice_date >= 'YYYY-MM-01' AND "
+             "invoice_date < the first day of the next month. Never use BETWEEN with a date-only end.")
+if os.environ.get("DATE_HINT") == "1":      # set by realsys/real_model_check.py --date-hint
+    SCHEMA += "\n" + DATE_HINT
 
 # ------------------------------------------------------------------ data access
 def open_db(path, as_of):

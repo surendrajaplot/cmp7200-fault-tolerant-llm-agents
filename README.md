@@ -89,6 +89,18 @@ Experiments use a timed stand-in for the LLM so that thousands of calls are free
 Anthropic and OpenAI models is included (`realsys/agent.py --provider anthropic|openai`); it reads the API key from an
 environment variable and counts tokens.
 
+A small real-model check (Table C.13) ran the v1 system with `gpt-4o-mini` through OpenRouter: 30 questions on
+4 agents, once with no failure, once with an agent killed and once with the orchestrator killed. No question was lost,
+but accuracy was about 50%, mostly because the model ended month ranges on a date without a time. One prompt hint
+about date ranges raised it to 80% (tested on the same 30 questions). Numbers: `results/real_model_check.csv`.
+
+```bash
+pip install openai
+OPENROUTER_API_KEY=... python realsys/real_model_check.py              # the three runs
+OPENROUTER_API_KEY=... python realsys/real_model_check.py --date-hint  # with the date-range hint
+```
+In Colab, put the key in the Secrets panel as `OPENROUTER_API_KEY` instead. It costs well under a dollar.
+
 ## Data
 
 UCI Online Retail II (Chen, D., 2019), 1,067,371 transactions from a UK online retailer, 2009 to 2011, licensed

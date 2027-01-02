@@ -1,0 +1,5 @@
+case,model,date_hint,answered,lost,accuracy,lat_mean_s,lat_p95_s,detect_s,takeover_s
+no failure,openai/gpt-4o-mini,no,30,0,0.47,39.0,66.1,,
+agent killed at 15 s,openai/gpt-4o-mini,no,30,0,0.50,42.9,80.9,0.63,
+orchestrator killed at 15 s,openai/gpt-4o-mini,no,30,0,0.50,36.6,64.5,,0.57
+no failure,openai/gpt-4o-mini,yes,30,0,0.80,43.1,,,
